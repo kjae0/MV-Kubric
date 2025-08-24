@@ -1,0 +1,39 @@
+# all images
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.tiff
+*.tif
+*.gif
+
+# caches
+*.npy
+*.npz
+*.pkl
+*.pth
+*.pt
+
+# logs
+*.log
+*.out
+*.err
+*.txt
+
+# metadata
+*.json
+*.yaml
+*.yml
+
+# temporary files
+*.tmp
+*.temp
+*.swp
+*.bak
+*~
+
+# pycache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
