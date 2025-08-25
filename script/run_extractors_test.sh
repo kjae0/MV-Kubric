@@ -26,4 +26,5 @@ python point_extractor.py \
  --track_to_sample $track_to_sample \
  --n_procs $n_procs \
  --target_views $ref_views \
- --camera
+ --camera  \
+ --bkgd_flag

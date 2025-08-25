@@ -95,6 +95,6 @@ python filter_imcomplete_renderings.py \
     --root $save_dir/frames \
     --required view_0001 view_0002 view_0003 view_0004 \
     --threshold 0.05 \
-    --safe_run
+    # --safe_run
 
 echo "Filtering complete."

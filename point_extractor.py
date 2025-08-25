@@ -231,7 +231,10 @@ def process_scene(scene_id, args, views):
             save_dict.update({
                 'is_bkgd':   results['is_bkgd'].numpy(),
             })
-
+            
+        # for k, v in save_dict.items():
+        #     print(f"  {k}: {v.shape}, {v.dtype}, min: {v.min()}, max: {v.max()}")
+        
         np.save(os.path.join(out_dir, 'tracks.npy'), save_dict)
         
     print(f"[INFO] Processed {scene_id} in {time.time() - s:.2f} seconds")
