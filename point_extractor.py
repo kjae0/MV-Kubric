@@ -9,7 +9,7 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 from pathlib import Path
 from tqdm import tqdm
-from kubric_utils import add_tracks
+from extractor_utils import add_tracks
 from tqdm import tqdm
 from PIL import Image
 
@@ -214,7 +214,7 @@ def process_scene(scene_id, args, views):
         save_dict = {
             'coords':           results['target_points'].numpy(),
             'abs_depth':        results['absolute_depth'].numpy(),
-            'occluded':         results['occluded'].numpy(),
+            'occluded':         results['occluded'].numpy()
             # 'query_points':   results['query_points'].numpy(),
             # 'relative_depth': results['relative_depth'].numpy(),
             # 'normals':        results['normals'].numpy(),
@@ -225,6 +225,11 @@ def process_scene(scene_id, args, views):
                 'cam_rot':     results['cam_rot'].numpy(),
                 'cam_trans':   results['cam_trans'].numpy(),
                 # 'world_coords':results['world_coords'].numpy(),
+            })
+            
+        if args.bkgd_flag:
+            save_dict.update({
+                'is_bkgd':   results['is_bkgd'].numpy(),
             })
 
         np.save(os.path.join(out_dir, 'tracks.npy'), save_dict)
@@ -239,8 +244,10 @@ if __name__ == "__main__":
     parser.add_argument("--track_to_sample", type=int, default=4096, help="Number of tracks to sample per sequence")
     parser.add_argument("--tracks_to_sample", type=int, default=2048, help="Number of tracks to sample")
     parser.add_argument("--n_procs", type=int, default=1)
-    parser.add_argument("--target_views", type=str, default='[view_0001]', help="List of views to process, e.g. '[view_0001, view_0002]'")
+    # parser.add_argument("--target_views", type=str, default='["view_0001"]', help="List of views to process, e.g. '[view_0001, view_0002]'")
+    parser.add_argument("--target_views", type=str, nargs="*", default=["view_0001"], help="List of views to process, e.g. '[view_0001, view_0002]'")
     parser.add_argument("--camera", action='store_true', help="Whether to include camera parameters in the output")
+    parser.add_argument("--bkgd_flag", action='store_true', help="Whether to include is_bkgd flag in the output")
     
     args = parser.parse_args()
     
@@ -249,7 +256,8 @@ if __name__ == "__main__":
     
     print(f"[INFO] Found {len(scene_ids)} scenes in {args.data_dir}")
     
-    views = ast.literal_eval(args.target_views)
+    # views = ast.literal_eval(str(args.target_views).strip())
+    views = args.target_views
     assert isinstance(views, list), "target_views should be a list of view names"
     assert all(isinstance(v, str) for v in views), "All elements in target_views should be strings"
     print(f"[INFO] Target views: {views}")

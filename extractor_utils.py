@@ -635,6 +635,8 @@ def track_points(
     all_reproj_depth = []
     all_normals = []
     all_world_coords = []
+    # bkgd flags
+    is_bkgd_lst = []
 
     # Convert to metric depth
     depth_range_f32 = tf.cast(depth_range, tf.float32)
@@ -798,6 +800,8 @@ def track_points(
         bbox = None
         quat = None
         frame_for_pt = None
+        is_bkgd = tf.ones([tf.shape(pt)[0]], dtype=tf.bool)
+        
       else:
         # For any other object, we just use the point coordinates supplied by
         # kubric.
@@ -811,6 +815,7 @@ def track_points(
         quat = tf.cond(obj_id >= tf.shape(obj_quat)[0], lambda: obj_quat[0, :],
                       lambda: obj_quat[obj_id, :])
         frame_for_pt = pt_coords[..., 0]
+        is_bkgd = tf.zeros([tf.shape(pt)[0]], dtype=tf.bool)
 
       pt_depth = []
       for fr in range(num_frames):
@@ -867,6 +872,9 @@ def track_points(
       all_reproj_depth.append(reproj_depth)
       all_normals.append(normals_cam)
       all_world_coords.append(world_coords)
+      
+      # customized
+      is_bkgd_lst.append(is_bkgd)
 
     # Grid sampling code
     if grid_frames is not None and grid_size is not None:
@@ -927,6 +935,8 @@ def track_points(
                     bbox = None
                     quat = None
                     frame_for_pt = None
+                    is_bkgd = tf.ones([tf.shape(pt)[0]], dtype=tf.bool)
+                    
                 else:
                     # For other objects, get object coordinates
                     obj_coords_frame = object_coordinates[frame]
@@ -941,6 +951,7 @@ def track_points(
                                   lambda: bboxes_3d[obj_id, :])
                     quat = tf.cond(obj_id >= tf.shape(obj_quat)[0], lambda: obj_quat[0, :],
                                   lambda: obj_quat[obj_id, :])
+                    is_bkgd = tf.zeros([tf.shape(pt)[0]], dtype=tf.bool)
 
                 # Get depth at the chosen points
                 depth_flat = tf.reshape(depth_map[frame], [-1])
@@ -973,6 +984,9 @@ def track_points(
                 all_occ.append(obj_occ)
                 all_reproj_depth.append(reproj_depth)
                 all_normals.append(normals_cam)
+                
+                # customized
+                is_bkgd_lst.append(is_bkgd)
 
     # Points are currently in pixel coordinates of the original video.  We now
     # convert them to coordinates within the window frame, and rescale to
@@ -998,6 +1012,7 @@ def track_points(
     chosen_points_depth = tf.concat(chosen_points_depth, axis=0)
     all_reproj_depth = tf.concat(all_reproj_depth, axis=0)
     all_normals_view = tf.concat(all_normals, axis=0)
+    is_bkgd = tf.concat(is_bkgd_lst, axis=0)
 
     # chosen_points is [num_points, (z,y,x)]
     chosen_points = tf.concat(chosen_points, axis=0)
@@ -1049,7 +1064,6 @@ def track_points(
 
     homo_transform = tf.linalg.inv(matrix_world)  # [num_frames, 4, 4]
     cam_rot_mats = homo_transform[:, :3, :3]      # [num_frames, 3, 3]
-    ### Koo
     cam_trans_mats = homo_transform[:, :3, 3]     # [num_frames, 3]
 
     # Reshape normals to [num_frames, height * width, 3]
@@ -1076,10 +1090,10 @@ def track_points(
         all_normals_view,  # Return the normals for all points across all frames
         normals_map,
         intrinsics_pixel,
-        #### Koo
         cam_rot_mats,
         cam_trans_mats,
-        all_world_coords
+        all_world_coords,
+        is_bkgd
     )
 
 
@@ -1185,7 +1199,10 @@ def add_tracks(
                                   shape=[4])
 
     # Call the updated track_points function with new parameters
-    query_points, target_points, occluded, relative_depth, absolute_depth, all_normals, normals_map, intrinsics, cam_rot, cam_trans, all_worlds_coords = track_points(
+    query_points, target_points, \
+      occluded, relative_depth, absolute_depth, \
+        all_normals, normals_map, intrinsics, cam_rot, cam_trans, \
+          all_worlds_coords, is_bkgd = track_points(
         object_coordinates=data['object_coordinates'],
         depth=data['depth'],
         depth_range=data['metadata']['depth_range'],
@@ -1290,10 +1307,10 @@ def add_tracks(
         'normals': all_normals,
         'normals_map': normals_map,
         'intrinsics': intrinsics,
-        ## koo
         'cam_rot' : cam_rot,
         'cam_trans' : cam_trans,
         'world_coords' : all_worlds_coords,
+        'is_bkgd' : is_bkgd,
     }
     return res
 

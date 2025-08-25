@@ -13,7 +13,7 @@ minute=$(date +%M)
 
 # Rendering Parameters
 n_samples=1000
-num_views=2
+num_views=4
 view_type="random"
 
 min_azimuth=10
@@ -30,10 +30,10 @@ inner_radius=10
 outer_radius=12
 
 # Parallelization Parameters
-n_procs=15
-n_gpus_alloc=3
-n_jobs_per_gpu=5
-starting_gpu=1
+n_procs=16
+n_gpus_alloc=4
+n_jobs_per_gpu=4
+starting_gpu=4
 
 ############################################################
 #                       PATH SETUP                         #
@@ -81,3 +81,20 @@ done
 
 wait
 echo "All samples processed."
+
+# !!!!! EXTREMELY DANGEROUS CODE !!!!!
+# Delete incomplete rendering results
+
+view=()
+for ((v=1; v<=num_views; v++)); do
+    view+=("view_$(printf "%04d" $v)")
+done
+
+echo "Required views: ${view[*]}"
+python filter_imcomplete_renderings.py \
+    --root $save_dir/frames \
+    --required view_0001 view_0002 view_0003 view_0004 \
+    --threshold 0.05 \
+    --safe_run
+
+echo "Filtering complete."
