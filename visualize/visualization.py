@@ -1,6 +1,8 @@
 import os
 import cv2
 import numpy as np
+import argparse
+
 from glob import glob
 from PIL import Image
 from tqdm import tqdm
@@ -9,7 +11,7 @@ from matplotlib import cm
 def plot_track_video(
     video, track, visible, track_colors, out_path,
     point_size=3,
-    fps=30,
+    fps=30
 ):
     F, H, W, _ = video.shape
     N = track.shape[1]
@@ -54,15 +56,32 @@ def plot_track_video(
 
 
 if __name__ == "__main__":
-    root_dir = "/media/ssd4/jaeyeong/kubric/challenges/kubric_output_0805_a1030_e1030_f24_res256"
-    scene_name = "00021"
-    stride = 100 
-    point_size = 2
-    fps = 15
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root_dir", type=str, required=True,
+                        help="Root directory containing 'frames' and 'tracks' directories.")
+    parser.add_argument("--out_dir", type=str, required=True,
+                        help="Output directory to save visualizations.")
+    parser.add_argument("--scene_name", type=str, required=False, default="00021",
+                        help="Scene name to process.")
+    parser.add_argument("--stride", type=int, default=100,
+                        help="Stride for sampling points to visualize.")
+    parser.add_argument("--point_size", type=int, default=2,
+                        help="Point size for visualization.")
+    parser.add_argument("--fps", type=int, default=15,
+                        help="Frames per second for the output video.")
+    parser.add_argument("--object_only", default=False, action='store_true',
+                        help="If set, visualize only object points (not background).")
+    args = parser.parse_args()
+    
+    root_dir = args.root_dir
+    output_dir = args.out_dir
+    scene_name = args.scene_name
+    stride = args.stride 
+    point_size = args.point_size
+    fps = args.fps
 
     image_dir = os.path.join(root_dir, "frames")
-    track_dir = os.path.join(root_dir, "tracks")
-    output_dir = os.path.join("/media/ssd4/jaeyeong/kubric/challenges/tracked_points", "visualizations", scene_name)
+    track_dir = os.path.join(root_dir, "tracks_proj")
     os.makedirs(output_dir, exist_ok=True)
 
     views = sorted([v for v in os.listdir(os.path.join(image_dir, scene_name)) if os.path.isdir(os.path.join(image_dir, scene_name, v))])
@@ -79,7 +98,7 @@ if __name__ == "__main__":
         track_path = os.path.join(track_dir, scene_name, view, "tracks.npy")
         tracks_per_view[view] = np.load(track_path, allow_pickle=True).item()
 
-    num_total_points = tracks_per_view[views[0]]['target_points'].shape[0]
+    num_total_points = tracks_per_view[views[0]]['coords'].shape[0]
     sampled_indices = np.arange(0, num_total_points, stride)
     H, W, _ = frames_per_view[views[0]][0].shape
 
@@ -88,11 +107,16 @@ if __name__ == "__main__":
 
     for view in views:
     
-        target_points_sampled = tracks_per_view[view]['target_points'][sampled_indices]
+        target_points_sampled = tracks_per_view[view]['coords'][sampled_indices]
         target_points_per_view[view] = np.transpose(target_points_sampled, (1, 0, 2))
 
         occluded_sampled = tracks_per_view[view]['occluded'][sampled_indices]
-        visibles_per_view[view] = ~np.transpose(occluded_sampled, (1, 0))
+        
+        if args.object_only:
+            object_mask = np.transpose(~tracks_per_view[view]['is_bkgd'][sampled_indices], (1, 0))
+            visibles_per_view[view] = (~np.transpose(occluded_sampled, (1, 0)) & object_mask)
+        else:
+            visibles_per_view[view] = ~np.transpose(occluded_sampled, (1, 0))
 
 
     ref_view = views[0]
