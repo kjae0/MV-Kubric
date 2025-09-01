@@ -50,3 +50,8 @@ __pycache__/
 *.m4v
 *.3gp 
 *.gif
+
+*.ipynb
+*.mp4
+*.avi
+*.gif

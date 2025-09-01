@@ -1,14 +1,17 @@
 ############################################################
 #                       PATH SETUP                         #
 ############################################################
-data_dir=/media/ssd4/jaeyeong/kubric/challenges/kubric_output_0805_a1030_e1030_f24_res256/frames
-out_dir=/media/ssd4/jaeyeong/kubric/challenges/kubric_output_0805_a1030_e1030_f24_res256/tracks
+data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08270807_azim1030_elev1030_frames24_res256_cammove6.0/frames
+track_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08270807_azim1030_elev1030_frames24_res256_cammove6.0/tracks
+out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08270807_azim1030_elev1030_frames24_res256_cammove6.0/tracks_proj
+
 
 ############################################################
 #                   PARAMETER SETTINGS                     #
 ############################################################
-n_procs=64
-mode="exhaustive"  # "eXhaustive" or "single"
+n_procs=32
+reference_views="view_0001 view_0002"
+target_views="view_0001 view_0002"
 
 ############################################################
 #                           RUN!                           #
@@ -16,9 +19,11 @@ mode="exhaustive"  # "eXhaustive" or "single"
 # sudo chown -R cvlab06:cvlab06 $data_dir
 python point_projector.py     \
     --img_dir ${data_dir}     \
-    --track_dir ${out_dir}    \
+    --track_dir ${track_dir}    \
+    --save_dir ${out_dir}      \
     --occlusion_threshold 2       \
-    --target_views view_0002 view_0003 view_0004 view_0005 view_0006 view_0007 view_0008 \
+    --reference_views $reference_views \
+    --target_views $target_views \
     --n_procs ${n_procs} \
-    --mode 
+    --add_video
     

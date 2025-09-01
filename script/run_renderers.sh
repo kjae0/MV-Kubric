@@ -13,7 +13,7 @@ minute=$(date +%M)
 
 # Rendering Parameters
 n_samples=1000
-num_views=4
+num_views=2
 view_type="random"
 
 min_azimuth=10
@@ -30,16 +30,16 @@ inner_radius=10
 outer_radius=12
 
 # Parallelization Parameters
-n_procs=16
-n_gpus_alloc=4
+n_procs=24
+n_gpus_alloc=6
 n_jobs_per_gpu=4
-starting_gpu=4
+starting_gpu=2
 
 ############################################################
 #                       PATH SETUP                         #
 ############################################################
 
-save_dir="./output/${month}${date}${hour}${minute}_azim${min_azimuth}${max_azimuth}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"
+save_dir="./output/${month}${date}${hour}${minute}_azim${min_azimuth}${max_azimuth}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"    
 echo "[INFO] Export to : $save_dir"
 
 log_dir="./logs/${month}${date}${hour}${minute}_azim${min_azimuth}${max_azimuth}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"
@@ -93,8 +93,15 @@ done
 echo "Required views: ${view[*]}"
 python filter_imcomplete_renderings.py \
     --root $save_dir/frames \
-    --required view_0001 view_0002 view_0003 view_0004 \
+    --required view_0001 view_0002 \
     --threshold 0.05 \
     # --safe_run
 
 echo "Filtering complete."
+
+
+# python filter_imcomplete_renderings.py \
+#     --root /media/ssd3/jaeyeong/MV-Kubric/output/08270807_azim1030_elev1030_frames24_res256_cammove6.0/frames \
+#     --required view_0001 view_0002\
+#     --threshold 0.05 \
+#     --safe_run

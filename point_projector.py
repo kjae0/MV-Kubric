@@ -133,7 +133,7 @@ def compute_visibility(depth_c, uv, depth_stack, img_h, img_w, thresh):
     far = np.abs(depth_c[..., 0] - sampled[..., 0]) > thresh
     return (deeper & far) | oob
 
-def process_view(target_view_dir, ref_track_paths, save_dir, occl_thresh):
+def process_view(target_view_dir, ref_track_paths, save_dir, occl_thresh, add_video=False):
     # Load target RGB & depth once
     rgb_stack = read_rgb_stack(target_view_dir)        # (F,H,W,4)
     depth_stack = read_depth_stack(target_view_dir)    # (F,H,W)
@@ -189,6 +189,14 @@ def process_view(target_view_dir, ref_track_paths, save_dir, occl_thresh):
         "cam_rot":      R_tgt,          # (F,3,3)
         "cam_trans":    T_tgt,          # (F,3)
     }
+    
+    if add_video:
+        assert len(rgb_stack.shape) == 4
+        out["video"] = rgb_stack[..., :3]  # (F,H,W,3)
+        
+        # debug
+        # print(f"[INFO] Added video to output with shape {rgb_stack[..., :3].shape}")
+    
     Path(save_dir).mkdir(parents=True, exist_ok=True)
     np.save(Path(save_dir) / "tracks.npy", out)
 
@@ -212,11 +220,14 @@ def process_scene(scene_name, args):
                 tgt_dir,
                 ref_paths,
                 save_path,
-                args.occlusion_threshold
+                args.occlusion_threshold,
+                add_video=args.add_video
             )
+            
+        print(f"[INFO] Processed scene {scene_name}")
 
     except Exception as e:
-        print(f"Error processing scene {scene_name}: {e}")
+        print(f"[ERROR] Error processing scene {scene_name}: {e}")
 
 
 if __name__ == "__main__":
@@ -236,6 +247,9 @@ if __name__ == "__main__":
     parser.add_argument("--occlusion_threshold", type=float, default=2.0)
     parser.add_argument("--n_procs", type=int, default=1,
                         help="Number of worker processes for parallel execution.")
+    parser.add_argument("--add_video", action='store_true',
+                        help="If set, include the RGB video in the saved .npy file.")
+
 
     args = parser.parse_args()
 
@@ -244,7 +258,7 @@ if __name__ == "__main__":
     scene_names = sorted(os.listdir(args.img_dir))
 
     if args.n_procs > 1:
-        print(f"[INFO] Using multiprocessing with {args.n_procs} workers")
+        print(f"[INFO] Using multiprocessing with {args.n_procs} workers. {len(scene_names)} scenes to process.")
         tasks = [(scene, args) for scene in scene_names]
         with mp.Pool(processes=args.n_procs) as pool:
             list(tqdm(
