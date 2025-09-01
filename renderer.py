@@ -94,50 +94,50 @@ def sample_views_from_ref(
 
     return views, delta_angles
   
-def sample_views_from_all_views(
-    reference_pt,                 
-    n_views,                      
-    horiz_range_deg,              
-    vert_range_deg,               
-    radius_perturb=0.0,           
-    z_offset=-np.inf,             
-    rng=np.random.default_rng(),  
-):
-    ref_pt   = np.asarray(reference_pt, dtype=float)
-    ref_r    = np.linalg.norm(ref_pt)
-    v        = ref_pt / ref_r                      
+# def sample_views_from_all_views(
+#     reference_pt,                 
+#     n_views,                      
+#     horiz_range_deg,              
+#     vert_range_deg,               
+#     radius_perturb=0.0,           
+#     z_offset=-np.inf,             
+#     rng=np.random.default_rng(),  
+# ):
+#     ref_pt   = np.asarray(reference_pt, dtype=float)
+#     ref_r    = np.linalg.norm(ref_pt)
+#     v        = ref_pt / ref_r                      
 
-    world_up = np.array([0.0, 0.0, 1.0])
-    if abs(np.dot(v, world_up)) > 0.99:           
-        world_up = np.array([1.0, 0.0, 0.0])
-    r_axis = np.cross(v, world_up)
-    r_axis /= np.linalg.norm(r_axis)
-    u_axis = np.cross(r_axis, v)                  
+#     world_up = np.array([0.0, 0.0, 1.0])
+#     if abs(np.dot(v, world_up)) > 0.99:           
+#         world_up = np.array([1.0, 0.0, 0.0])
+#     r_axis = np.cross(v, world_up)
+#     r_axis /= np.linalg.norm(r_axis)
+#     u_axis = np.cross(r_axis, v)                  
 
-    h_min, h_max = np.radians(horiz_range_deg)
-    v_min, v_max = np.radians(vert_range_deg)
+#     h_min, h_max = np.radians(horiz_range_deg)
+#     v_min, v_max = np.radians(vert_range_deg)
 
-    views, delta_angles = [], []
+#     views, delta_angles = [], []
 
-    for _ in range(n_views):
-        while True:
-            radius = ref_r + rng.uniform(-radius_perturb, radius_perturb)
-            d_h    = rng.uniform(h_min, h_max)     
-            d_v    = rng.uniform(v_min, v_max)     
+#     for _ in range(n_views):
+#         while True:
+#             radius = ref_r + rng.uniform(-radius_perturb, radius_perturb)
+#             d_h    = rng.uniform(h_min, h_max)     
+#             d_v    = rng.uniform(v_min, v_max)     
             
-            dir1   = _rodrigues(v, u_axis, d_h)    
-            dir2   = _rodrigues(dir1, r_axis, d_v) 
+#             dir1   = _rodrigues(v, u_axis, d_h)    
+#             dir2   = _rodrigues(dir1, r_axis, d_v) 
 
-            xyz    = dir2 * radius
-            if xyz[2] >= z_offset:                 
-                views.append(tuple(xyz))
-                delta_angles.append((np.degrees(d_h), np.degrees(d_v)))
-                print(f"[INFO] Sampled Delta azimuth: {d_h:.2f}, Delta elevation: {d_v:.2f}")
-                print(f"[INFO] Original: {ref_pt}, Sampled: {xyz}")
-                print(f"[INFO] Delta angles: {delta_angles[-1]}")
-                break
+#             xyz    = dir2 * radius
+#             if xyz[2] >= z_offset:                 
+#                 views.append(tuple(xyz))
+#                 delta_angles.append((np.degrees(d_h), np.degrees(d_v)))
+#                 print(f"[INFO] Sampled Delta azimuth: {d_h:.2f}, Delta elevation: {d_v:.2f}")
+#                 print(f"[INFO] Original: {ref_pt}, Sampled: {xyz}")
+#                 print(f"[INFO] Delta angles: {delta_angles[-1]}")
+#                 break
 
-    return views, delta_angles
+#     return views, delta_angles
   
 def sample_multiple_views_on_sphere(
     reference_pts,                 
@@ -150,6 +150,7 @@ def sample_multiple_views_on_sphere(
     max_attempts=500,               
     rng=np.random.default_rng()
 ):
+  # Random walk of sphere!
     views = list(reference_pts)
     delta_angles_all = []
 
