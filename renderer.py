@@ -291,6 +291,10 @@ def get_linear_camera_motion_start_end(
     direction = rng.rand(3) - 0.5
     movement = direction / np.linalg.norm(direction) * movement_speed
     camera_end = camera_start + movement
+    print(f"[INFO] Resampling camera motion: Start {camera_start}, End {camera_end}")
+    print(f"[INFO] Norm of start: {np.linalg.norm(camera_start):.2f}, Z of start: {camera_start[2]:.2f}")
+    print(f"[INFO] Norm of end: {np.linalg.norm(camera_end):.2f}, Z of end: {camera_end[2]:.2f}")
+      
     if (inner_radius <= np.linalg.norm(camera_end) <= outer_radius and
         camera_end[2] > z_offset):
       return camera_start, camera_end
@@ -356,7 +360,7 @@ def render(args):
 
   simulator = PyBullet(scene, scratch_dir)
   renderer = Blender(scene, scratch_dir, use_denoising=True, samples_per_pixel=64,
-                    motion_blur=motion_blur)
+                    motion_blur=motion_blur, gpu_tile_size=args.gpu_tile_size)
   renderer.use_gpu = True
   
   kubasic = kb.AssetSource.from_manifest(FLAGS.kubasic_assets)
@@ -763,7 +767,10 @@ if __name__ == "__main__":
   parser.add_argument("--max_aximuth", type=float, default=45)
   parser.add_argument("--min_elevation", type=float, default=10)
   parser.add_argument("--max_elevation", type=float, default=45)
-
+  
+  # gpu tile size
+  parser.add_argument("--gpu_tile_size", type=int, default=256,
+                      help="Tile size for GPU rendering. Increase this value if you have more GPU memory.")
   
   # for dome
   parser.add_argument("--num_aximuth", type=int, default=10,
@@ -848,9 +855,9 @@ if __name__ == "__main__":
 
 # sudo docker run -it -d \
 #     --name gpu_kubric \
-#     -v /media/ssd4/jaeyeong/kubric:/mount/ \
+#     -v /media/ssd3/jaeyeong/MV-Kubric:/mount/ \
 #     -p 8009:80 \
-#     --shm-size=10G \
+#     --shm-size=70G \
 #     --gpus all \
 #     --runtime=nvidia \
 #     --env KUBRIC_USE_GPU=1 \

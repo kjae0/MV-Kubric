@@ -13,7 +13,7 @@ minute=$(date +%M)
 
 # Rendering Parameters
 n_samples=1000
-num_views=2
+num_views=4
 view_type="random"
 
 min_azimuth=10
@@ -24,16 +24,18 @@ max_elevation=30
 
 max_camera_movement=6.0 
 n_frames=24
-resolution=256
+resolution=512
+gpu_tile_size=512  # Recommend not to exceed the resolution size.
+
 frame_rate=12
 inner_radius=10
 outer_radius=12
 
 # Parallelization Parameters
-n_procs=24
-n_gpus_alloc=6
-n_jobs_per_gpu=4
-starting_gpu=2
+n_procs=6
+n_gpus_alloc=2
+n_jobs_per_gpu=3
+starting_gpu=0
 
 ############################################################
 #                       PATH SETUP                         #
@@ -71,6 +73,7 @@ for i in $(seq 1 "$n_samples"); do
         --inner_radius $inner_radius \
         --outer_radius $outer_radius \
         --max_camera_movement $max_camera_movement \
+        --gpu_tile_size $gpu_tile_size \
         >  "$log_dir/${i}_log.out" \
         2>&1 &     
 
@@ -93,7 +96,7 @@ done
 echo "Required views: ${view[*]}"
 python filter_imcomplete_renderings.py \
     --root $save_dir/frames \
-    --required view_0001 view_0002 \
+    --required $view \
     --threshold 0.05 \
     # --safe_run
 

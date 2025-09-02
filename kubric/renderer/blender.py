@@ -68,6 +68,7 @@ class Blender(core.View):
                verbose: bool = False,
                custom_scene: Optional[str] = None,
                motion_blur: Optional[float] = None,
+               gpu_tile_size: int = 256,
                ):
     """
     Args:
@@ -98,6 +99,7 @@ class Blender(core.View):
     self.bg_hdri_node = None
     self.bg_mapping_node = None
     self.verbose = verbose
+    self.gpu_tile_size = gpu_tile_size
 
     # blender has a default scene on load, so we clear everything first
     self.clear_and_reset_blender_scene(self.verbose, custom_scene=custom_scene)
@@ -262,16 +264,34 @@ class Blender(core.View):
     device_type = os.getenv("KUBRIC_CYCLES_DEVICE_TYPE", "CUDA")
 
     prefs = bpy.context.preferences.addons["cycles"].preferences
-    prefs.compute_device_type = device_type.upper()               # :contentReference[oaicite:3]{index=3}
+    avail = {t[0] for t in prefs.get_device_types(bpy.context)}
+    for t in ["OPTIX", "CUDA", "HIP", "ONEAPI", "METAL"]:
+        if t in avail:
+            prefs.compute_device_type = t
+            print(f"[INFO] Using {t} for rendering.")
+            break
 
-    for d_type in prefs.get_device_types(bpy.context):            # :contentReference[oaicite:4]{index=4}
-        prefs.get_devices_for_type(d_type[0])
+    for t in avail:
+        prefs.get_devices_for_type(t)
+
     for d in prefs.devices:
-        d.use = True                                              # :contentReference[oaicite:5]{index=5}
+        d.use = (d.type == prefs.compute_device_type)
+        if d.use:
+            print(f"[INFO] Using device: {d.name}")
+    # bpy.context.scene.render.engine = "CYCLES"
+    # bpy.context.scene.cycles.device = "GPU"
+
+    # prefs = bpy.context.preferences.addons["cycles"].preferences
+    # prefs.compute_device_type = device_type.upper()               # :contentReference[oaicite:3]{index=3}
+
+    # for d_type in prefs.get_device_types(bpy.context):            # :contentReference[oaicite:4]{index=4}
+    #     prefs.get_devices_for_type(d_type[0])
+    # for d in prefs.devices:
+    #     d.use = True                                              # :contentReference[oaicite:5]{index=5}
 
     # Optional. rendering하는 resolution이랑 메모리 크기에 맞게 조절해서 쓰시면 됩니다
-    bpy.context.scene.cycles.tile_x = 256
-    bpy.context.scene.cycles.tile_y = 256   
+    bpy.context.scene.cycles.tile_x = self.gpu_tile_size
+    bpy.context.scene.cycles.tile_y = self.gpu_tile_size   
 
   def render(self,
              frames: Optional[Sequence[int]] = None,
