@@ -1,8 +1,8 @@
 ############################################################
 #                       PATH SETUP                         #
 ############################################################
-data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08270807_azim1030_elev1030_frames24_res256_cammove6.0/frames
-out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08270807_azim1030_elev1030_frames24_res256_cammove6.0/tracks
+data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/0805_azim1030_elev1030_frames24_res256_cammove8.0/frames
+out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/0805_azim1030_elev1030_frames24_res256_cammove8.0/tracks
 
 ############################################################
 #                   PARAMETER SETTINGS                     #
@@ -12,7 +12,7 @@ track_to_sample=4096
 n_procs=96
 # ref_views="[view_0001, view_0002, view_0003, view_0004, view_0005, view_0006, view_0007, view_0008]"
 # Since each views are chained in consecutive manner, sampling with less redundant views is recommended.
-ref_views="view_0001 view_0002 " 
+ref_views="view_0001 view_0003 view_0005 view_0007" 
 
 # sudo chown -R cvlab06:cvlab06 $data_dir
 

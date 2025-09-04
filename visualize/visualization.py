@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 import argparse
 
+from vis_utils import concat_videos_grid
 from glob import glob
 from PIL import Image
 from tqdm import tqdm
@@ -61,7 +62,7 @@ if __name__ == "__main__":
                         help="Root directory containing 'frames' and 'tracks' directories.")
     parser.add_argument("--out_dir", type=str, required=True,
                         help="Output directory to save visualizations.")
-    parser.add_argument("--scene_name", type=str, required=False, default="00021",
+    parser.add_argument("--scene_name", type=str, required=False, default="00001",
                         help="Scene name to process.")
     parser.add_argument("--stride", type=int, default=100,
                         help="Stride for sampling points to visualize.")
@@ -99,6 +100,7 @@ if __name__ == "__main__":
         tracks_per_view[view] = np.load(track_path, allow_pickle=True).item()
 
     num_total_points = tracks_per_view[views[0]]['coords'].shape[0]
+    print(f"[INFO] Total points in the scene: {num_total_points}")
     sampled_indices = np.arange(0, num_total_points, stride)
     H, W, _ = frames_per_view[views[0]][0].shape
 
@@ -128,7 +130,8 @@ if __name__ == "__main__":
     colors_norm[ref_vis] = 0.83 * (ref_coords[ref_vis])
     
     track_colors = (cm.hsv(colors_norm)[:, :3] * 255).astype(np.uint8)
-
+    video_paths = []
+    
     for view in tqdm(views, desc="Generating videos per view"):
         video_path = os.path.join(output_dir, f"{scene_name}_{view}_track_video.mp4")
         
@@ -142,3 +145,17 @@ if __name__ == "__main__":
             fps=fps
         )
         
+        video_paths.append(video_path)
+        
+        
+    concat_out_dir = os.path.join(output_dir, f"{scene_name}_all_views_grid.mp4")
+    concat_videos_grid(
+        video_paths=video_paths,
+        out_path=concat_out_dir,
+        grid_shape=None,          # auto
+        tile_size=None,           # use first video's size per tile
+        fps=None,                 # use first video's FPS
+        end_mode="min",           # or "pad_last"
+        pad_color=(0, 0, 0)
+    )
+    

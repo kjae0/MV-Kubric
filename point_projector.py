@@ -132,12 +132,14 @@ def compute_visibility(depth_c, uv, depth_stack, img_h, img_w, thresh):
     deeper = depth_c[..., 0] > sampled[..., 0]
     far = np.abs(depth_c[..., 0] - sampled[..., 0]) > thresh
     return (deeper & far) | oob
+    # return deeper | oob
 
 def process_view(target_view_dir, ref_track_paths, save_dir, occl_thresh, add_video=False):
     # Load target RGB & depth once
     rgb_stack = read_rgb_stack(target_view_dir)        # (F,H,W,4)
     depth_stack = read_depth_stack(target_view_dir)    # (F,H,W)
     F, H, W, _ = rgb_stack.shape
+    # print(depth_stack.min(), depth_stack.max())
 
     # Target camera parameters
     cam_meta = json.load(open(Path(target_view_dir) / "metadata.json"))
@@ -244,7 +246,7 @@ if __name__ == "__main__":
                         help="List of reference view folder names (e.g., view_0001 view_0003).")
     parser.add_argument("--target_views", nargs="+", required=True,
                         help="List of target view folder names to receive re-projected tracks.")
-    parser.add_argument("--occlusion_threshold", type=float, default=2.0)
+    parser.add_argument("--occlusion_threshold", type=float, default=0.1)
     parser.add_argument("--n_procs", type=int, default=1,
                         help="Number of worker processes for parallel execution.")
     parser.add_argument("--add_video", action='store_true',
