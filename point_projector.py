@@ -45,7 +45,12 @@ def read_depth_stack(view_dir, depth_key="depth"):
     return np.stack(depths, axis=0)  # (F,H,W)
 
 def load_annotation(npy_path):
-    return np.load(npy_path, allow_pickle=True).item()
+    if str(npy_path).endswith('.npz'):
+        return np.load(npy_path, allow_pickle=False)
+    elif str(npy_path).endswith('.npy'):
+        return np.load(npy_path, allow_pickle=True).item()
+    else:
+        raise ValueError("Unknown file extension. Expected npz or npy.")
 
 def get_camera_params_from_json(cam, image_size):
     """
@@ -175,7 +180,9 @@ def process_view(target_view_dir, ref_track_paths, save_dir, occl_thresh, add_vi
         vis_blocks.append(vis_tgt)                                                  # (P,F)
         
         bkgd_flag = ref.get("is_bkgd", np.zeros((ref_tracks.shape[0]), dtype=bool))
-        bkgd_flag = bkgd_flag[:, None]                                              # (P,1)
+        
+        assert len(bkgd_flag.shape) == 2 and bkgd_flag.shape[-1] == 1
+        # bkgd_flag = bkgd_flag[:, None]                                              # (P,1)
         is_bkgd.append(bkgd_flag)                                                   # (P,1)
 
     coords_all = np.concatenate(uv_blocks, axis=0)           # (total_P,F,2)
@@ -192,21 +199,23 @@ def process_view(target_view_dir, ref_track_paths, save_dir, occl_thresh, add_vi
         "cam_trans":    T_tgt,          # (F,3)
     }
     
-    if add_video:
-        assert len(rgb_stack.shape) == 4
-        out["video"] = rgb_stack[..., :3]  # (F,H,W,3)
+    # if add_video:
+    #     assert len(rgb_stack.shape) == 4
+    #     out["video"] = rgb_stack[..., :3]  # (F,H,W,3)
         
         # debug
         # print(f"[INFO] Added video to output with shape {rgb_stack[..., :3].shape}")
     
     Path(save_dir).mkdir(parents=True, exist_ok=True)
-    np.save(Path(save_dir) / "tracks.npy", out)
+    # np.save(Path(save_dir) / "tracks.npy", out)
+    np.savez_compressed(Path(save_dir) / "tracks.npz", **out)
+
 
 def process_scene(scene_name, args):
     try:
         # Build per-scene reference annotation paths
         ref_paths = [
-            Path(args.track_dir) / scene_name / r / "tracks.npy"
+            Path(args.track_dir) / scene_name / r / "tracks.npz"
             for r in args.reference_views
         ]
         for p in ref_paths:
@@ -223,7 +232,7 @@ def process_scene(scene_name, args):
                 ref_paths,
                 save_path,
                 args.occlusion_threshold,
-                add_video=args.add_video
+                # add_video=args.add_video
             )
             
         print(f"[INFO] Processed scene {scene_name}")
@@ -249,8 +258,8 @@ if __name__ == "__main__":
     parser.add_argument("--occlusion_threshold", type=float, default=0.1)
     parser.add_argument("--n_procs", type=int, default=1,
                         help="Number of worker processes for parallel execution.")
-    parser.add_argument("--add_video", action='store_true',
-                        help="If set, include the RGB video in the saved .npy file.")
+    # parser.add_argument("--add_video", action='store_true',
+    #                     help="If set, include the RGB video in the saved .npy file.")
 
 
     args = parser.parse_args()

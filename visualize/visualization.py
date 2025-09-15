@@ -9,6 +9,15 @@ from PIL import Image
 from tqdm import tqdm
 from matplotlib import cm
 
+def load_annotation(npy_path):
+    if str(npy_path).endswith('.npz'):
+        return np.load(npy_path, allow_pickle=False)
+    elif str(npy_path).endswith('.npy'):
+        return np.load(npy_path, allow_pickle=True).item()
+    else:
+        raise ValueError("Unknown file extension. Expected npz or npy.")
+
+
 def plot_track_video(
     video, track, visible, track_colors, out_path,
     point_size=3,
@@ -95,9 +104,14 @@ if __name__ == "__main__":
         frames = [np.array(Image.open(p)) for p in frame_paths]
         frames_per_view[view] = np.array(frames)
         
-    
-        track_path = os.path.join(track_dir, scene_name, view, "tracks.npy")
-        tracks_per_view[view] = np.load(track_path, allow_pickle=True).item()
+        try:
+            track_path = os.path.join(track_dir, scene_name, view, "tracks.npz")
+            # tracks_per_view[view] = np.load(track_path, allow_pickle=True).item()
+            tracks_per_view[view] = load_annotation(track_path)
+        except:
+            track_path = os.path.join(track_dir, scene_name, view, "tracks.npy")
+            # tracks_per_view[view] = np.load(track_path, allow_pickle=True).item()
+            tracks_per_view[view] = load_annotation(track_path)
 
     num_total_points = tracks_per_view[views[0]]['coords'].shape[0]
     print(f"[INFO] Total points in the scene: {num_total_points}")
@@ -115,7 +129,10 @@ if __name__ == "__main__":
         occluded_sampled = tracks_per_view[view]['occluded'][sampled_indices]
         
         if args.object_only:
-            object_mask = np.transpose(~tracks_per_view[view]['is_bkgd'][sampled_indices], (1, 0))
+            if len(tracks_per_view[view]['is_bkgd'][sampled_indices].shape) == 1:
+                object_mask = np.transpose(~tracks_per_view[view]['is_bkgd'][sampled_indices][:, None], (1, 0))
+            else:
+                object_mask = np.transpose(~tracks_per_view[view]['is_bkgd'][sampled_indices], (1, 0))
             visibles_per_view[view] = (~np.transpose(occluded_sampled, (1, 0)) & object_mask)
         else:
             visibles_per_view[view] = ~np.transpose(occluded_sampled, (1, 0))

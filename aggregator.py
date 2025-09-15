@@ -12,15 +12,24 @@ from multiprocessing import Pool
 from itertools import repeat
 from functools import partial
 
+def load_annotation(npy_path):
+    if str(npy_path).endswith('.npz'):
+        return np.load(npy_path, allow_pickle=False)
+    elif str(npy_path).endswith('.npy'):
+        return np.load(npy_path, allow_pickle=True).item()
+    else:
+        raise ValueError("Unknown file extension. Expected npz or npy.")
+
 def load_view_dict(view_dir: Path, filename: str):
     f = view_dir / filename
     if not f.is_file():
         print(f"[ERR] missing file: {f}", file=sys.stderr)
         sys.exit(2)
-    d = np.load(f, allow_pickle=True).item()
-    if not isinstance(d, dict):
-        print(f"[ERR] not a dict: {f}", file=sys.stderr)
-        sys.exit(2)
+    # d = np.load(f, allow_pickle=True).item()
+    d = load_annotation(f)
+    # if not isinstance(d, dict):
+    #     print(f"[ERR] not a dict: {f}", file=sys.stderr)
+    #     sys.exit(2)
     return d
 
 def process_scene(args, scene_dir: str):
@@ -68,9 +77,10 @@ def process_scene(args, scene_dir: str):
     if not os.path.exists(out_root / scene_name):
         os.makedirs(out_root / scene_name)
     
-    out_path = out_root / scene_name / "tracks.npy"
+    out_path = out_root / scene_name / args.filename
 
-    np.save(out_path, combined, allow_pickle=True)
+    # np.save(out_path, combined, allow_pickle=True)
+    np.savez_compressed(out_path, **combined)
     print(f"[INFO] saved: {out_path}")
 
     for k in sorted(combined.keys()):

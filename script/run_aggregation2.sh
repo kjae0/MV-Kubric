@@ -1,9 +1,9 @@
 ############################################################
 #                       PATH SETUP                         #
 ############################################################
-data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08241602_4views_azim1030_elev1030_frames24_res256_cammove6.0/tracks_proj
-out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/08241602_4views_azim1030_elev1030_frames24_res256_cammove6.0/stacked_tracks
-n_procs=64
+data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09071436_4views_azim_fps_azimperturb10.0_elev090_frames24_res256_cammove12.0/tracks_proj
+out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09071436_4views_azim_fps_azimperturb10.0_elev090_frames24_res256_cammove12.0/stacked_tracks
+n_procs=96
 
 ############################################################
 #                           RUN!                           #

@@ -20,12 +20,17 @@ import logging
 
 import bpy
 import time
+import numpy as np
 import kubric as kb
+
 from kubric.simulator import PyBullet
 from kubric.renderer import Blender
+from view_sampler import sample_views_from_ref, \
+  sample_multiple_views_on_sphere, \
+    sample_point_from_reference, \
+      sample_view_uniform_azimuth
 from pathlib import Path
 from tqdm import tqdm
-import numpy as np
 
 
 # --- Some configuration values
@@ -33,240 +38,6 @@ import numpy as np
 STATIC_SPAWN_REGION = [(-7, -7, 0), (7, 7, 10)]
 DYNAMIC_SPAWN_REGION = [(-5, -5, 1), (5, 5, 5)]
 VELOCITY_RANGE = [(-4., -4., 0.), (4., 4., 0.)]
-
-
-import numpy as np
-
-def _rodrigues(v, axis, angle):
-    axis = axis / np.linalg.norm(axis)
-    
-    return (v * np.cos(angle) +
-            np.cross(axis, v) * np.sin(angle) +
-            axis * np.dot(axis, v) * (1 - np.cos(angle)))
-    
-def _angular_distance(v1, v2):
-    cosang = np.clip(np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2)), -1, 1)
-    
-    return np.degrees(np.arccos(cosang))
-
-def sample_views_from_ref(
-    reference_pt,                 
-    n_views,                      
-    horiz_range_deg,              
-    vert_range_deg,               
-    radius_perturb=0.0,           
-    z_offset=-np.inf,             
-    rng=np.random.default_rng(),  
-):
-    ref_pt   = np.asarray(reference_pt, dtype=float)
-    ref_r    = np.linalg.norm(ref_pt)
-    v        = ref_pt / ref_r                      
-
-    world_up = np.array([0.0, 0.0, 1.0])
-    if abs(np.dot(v, world_up)) > 0.99:           
-        world_up = np.array([1.0, 0.0, 0.0])
-    r_axis = np.cross(v, world_up)
-    r_axis /= np.linalg.norm(r_axis)
-    u_axis = np.cross(r_axis, v)                  
-
-    h_min, h_max = np.radians(horiz_range_deg)
-    v_min, v_max = np.radians(vert_range_deg)
-
-    views, delta_angles = [], []
-
-    for _ in range(n_views):
-        while True:
-            radius = ref_r + rng.uniform(-radius_perturb, radius_perturb)
-            d_h    = rng.uniform(h_min, h_max)     
-            d_v    = rng.uniform(v_min, v_max)     
-            
-            dir1   = _rodrigues(v, u_axis, d_h)    
-            dir2   = _rodrigues(dir1, r_axis, d_v) 
-
-            xyz    = dir2 * radius
-            if xyz[2] >= z_offset:                 
-                views.append(tuple(xyz))
-                delta_angles.append((np.degrees(d_h), np.degrees(d_v)))
-                print(f"[INFO] Sampled Delta azimuth: {d_h:.2f}, Delta elevation: {d_v:.2f}")
-                print(f"[INFO] Original: {ref_pt}, Sampled: {xyz}")
-                print(f"[INFO] Delta angles: {delta_angles[-1]}")
-                break
-
-    return views, delta_angles
-  
-# def sample_views_from_all_views(
-#     reference_pt,                 
-#     n_views,                      
-#     horiz_range_deg,              
-#     vert_range_deg,               
-#     radius_perturb=0.0,           
-#     z_offset=-np.inf,             
-#     rng=np.random.default_rng(),  
-# ):
-#     ref_pt   = np.asarray(reference_pt, dtype=float)
-#     ref_r    = np.linalg.norm(ref_pt)
-#     v        = ref_pt / ref_r                      
-
-#     world_up = np.array([0.0, 0.0, 1.0])
-#     if abs(np.dot(v, world_up)) > 0.99:           
-#         world_up = np.array([1.0, 0.0, 0.0])
-#     r_axis = np.cross(v, world_up)
-#     r_axis /= np.linalg.norm(r_axis)
-#     u_axis = np.cross(r_axis, v)                  
-
-#     h_min, h_max = np.radians(horiz_range_deg)
-#     v_min, v_max = np.radians(vert_range_deg)
-
-#     views, delta_angles = [], []
-
-#     for _ in range(n_views):
-#         while True:
-#             radius = ref_r + rng.uniform(-radius_perturb, radius_perturb)
-#             d_h    = rng.uniform(h_min, h_max)     
-#             d_v    = rng.uniform(v_min, v_max)     
-            
-#             dir1   = _rodrigues(v, u_axis, d_h)    
-#             dir2   = _rodrigues(dir1, r_axis, d_v) 
-
-#             xyz    = dir2 * radius
-#             if xyz[2] >= z_offset:                 
-#                 views.append(tuple(xyz))
-#                 delta_angles.append((np.degrees(d_h), np.degrees(d_v)))
-#                 print(f"[INFO] Sampled Delta azimuth: {d_h:.2f}, Delta elevation: {d_v:.2f}")
-#                 print(f"[INFO] Original: {ref_pt}, Sampled: {xyz}")
-#                 print(f"[INFO] Delta angles: {delta_angles[-1]}")
-#                 break
-
-#     return views, delta_angles
-  
-def sample_multiple_views_on_sphere(
-    reference_pts,                 
-    n_views,                        
-    horiz_range_deg,                
-    vert_range_deg,                 
-    radius_perturb=0.0,             
-    z_offset=-np.inf,               
-    min_angle_deg=10.0,             
-    max_attempts=500,               
-    rng=np.random.default_rng()
-):
-  # Random walk of sphere!
-    views = list(reference_pts)
-    delta_angles_all = []
-
-    for _ in range(n_views):
-        ref_pt = np.asarray(views[-1], dtype=float)  
-        ref_r  = np.linalg.norm(ref_pt)
-        v      = ref_pt / ref_r
-
-        world_up = np.array([0.0, 0.0, 1.0])
-        if abs(np.dot(v, world_up)) > 0.99:
-            world_up = np.array([1.0, 0.0, 0.0])
-        r_axis = np.cross(v, world_up)
-        r_axis /= np.linalg.norm(r_axis)
-        u_axis = np.cross(r_axis, v)
-
-        h_min, h_max = np.radians(horiz_range_deg)
-        v_min, v_max = np.radians(vert_range_deg)
-
-        found = False
-        for attempt in range(max_attempts):
-            radius = ref_r + rng.uniform(-radius_perturb, radius_perturb)
-            d_h    = rng.uniform(h_min, h_max)
-            d_v    = rng.uniform(v_min, v_max)
-
-            dir1 = _rodrigues(v, u_axis, d_h)
-            dir2 = _rodrigues(dir1, r_axis, d_v)
-            xyz  = dir2 * radius
-
-            if xyz[2] < z_offset:
-                continue
-
-            if all(_angular_distance(xyz, p) >= min_angle_deg for p in views):
-                views.append(xyz)
-                delta_angles_all.append((np.degrees(d_h), np.degrees(d_v)))
-                found = True
-                break
-
-        if not found:
-            print(f"[WARNING] Could not satisfy min_angle={min_angle_deg:.2f}° after {max_attempts} attempts. Using last candidate.")
-            views.append(xyz)
-            delta_angles_all.append((np.degrees(d_h), np.degrees(d_v)))
-
-    return views[1:], delta_angles_all
-
-
-def sample_point_from_reference(
-    reference_pt,
-    rng,
-    min_azimuth: float,
-    max_azimuth: float,
-    min_elevation: float,
-    max_elevation: float,
-    radius_perturb: float,
-    offset: float = 0.,
-    n_views: int = 1,
-):
-    """
-     sample point from reference point within a half-sphere shell
-    """
-    raise DeprecationWarning("This function is deprecated!!! Polar coordinate can make inconsistent movement. Use `sample_views_on_sphere` instead.")
-    ref_pt = np.array(reference_pt, dtype=float)
-    ref_r = np.linalg.norm(ref_pt)
-    
-    ref_dir = ref_pt.copy()
-    ref_dir /= ref_r  # Normalize the reference point
-    
-    # debug
-    # print(f"[DEBUG] Reference point: {ref_pt}, Radius: {ref_r}")
-    
-    new_views = []
-
-    # initial direction
-    az0 = np.arctan2(ref_dir[1], ref_dir[0])          # [-π, π]
-    el0 = np.arcsin(np.clip(ref_dir[2], -1.0, 1.0))   # [-π/2, π/2]
-
-    views = []
-    delta_angles = []
-    for _ in range(n_views):
-      while True:
-          r = ref_r + rng.uniform(-radius_perturb, radius_perturb)
-
-          d_az = rng.uniform(min_azimuth,  max_azimuth)
-          d_el = rng.uniform(min_elevation, max_elevation)
-
-          az1 = az0 + d_az
-          
-          if el0 < 0:
-            el1 = np.clip(el0 + d_el,
-                          -np.pi/2 + 1e-6, 
-                          0) 
-            print(f"[INFO] Clipped elevation: {el0} + {d_el} -> {el1} (negative)")
-          else:
-            el1 = np.clip(el0 + d_el,
-                          0, 
-                          np.pi/2 - 1e-6)
-            print(f"[INFO] Clipped elevation: {el0} + {d_el} -> {el1} (positive)")
-
-          x_unit = np.cos(el1) * np.cos(az1)
-          y_unit = np.cos(el1) * np.sin(az1)
-          z_unit = np.sin(el1)
-
-          x, y, z = (x_unit * r, y_unit * r, z_unit * r)
-
-          if z >= offset:
-              views.append((x, y, z))
-              print(f"[INFO] Sampled Delta azimuth: {d_az:.2f}, Delta elevation: {d_el:.2f}")
-              print(f"[INFO] Original: {ref_pt}, Sampled: {(x, y, z)}")
-              print(f"[INFO] Original polar coord: {(az0, el0)}, Sampled polar coord: {(az1, el1)}")
-              # radian to degree
-              delta_angles.append((np.degrees(d_az), np.degrees(d_el)))
-              # delta_angles.append((d_az, d_el))
-              break
-          else:
-              continue
-
-    return views, delta_angles
 
 def get_linear_camera_motion_start_end(
     movement_speed: float,
@@ -489,39 +260,20 @@ def render(args):
   print(f"[INFO] View type: {args.view_type}")  
   
   if args.view_type == "random":
+    print(f"[INFO] Random view sampling with CHAINING from a randomly sampled reference view.")
+    print(f"[INFO] Azimuth delta range: {args.min_azimuth_delta} ~ {args.max_azimuth_delta}")
+    print(f"[INFO] Elevation delta range: {args.min_elevation_delta} ~ {args.max_elevation_delta}")
     camera_positions = {}
     delta_degrees = {}
     
     reference_view = kb.sample_point_in_half_sphere_shell(
           inner_radius=args.inner_radius, outer_radius=args.outer_radius, offset=0.1, rng=rng)
-    
-    # deprecated
-    # new_views, _delta_degrees = sample_point_from_reference(
-    #     reference_pt=reference_view,
-    #     min_azimuth=np.radians(args.min_aximuth),
-    #     max_azimuth=np.radians(args.max_aximuth),
-    #     min_elevation=np.radians(args.min_elevation),
-    #     max_elevation=np.radians(args.max_elevation),
-    #     radius_perturb=0.5,
-    #     offset=0.1,
-    #     n_views=args.num_views-1,
-    #     rng=rng)
-    
-    # suitable only two views
-    # new_views, _delta_degrees = sample_views_on_sphere(
-    #     reference_pt=reference_view,
-    #     n_views=args.num_views-1,
-    #     horiz_range_deg=np.array([args.min_aximuth, args.max_aximuth]),
-    #     vert_range_deg=np.array([args.min_elevation, args.max_elevation]),
-    #     radius_perturb=0.5,
-    #     z_offset=0.1,
-    #     rng=rng)
 
     new_views, _delta_degrees = sample_multiple_views_on_sphere(
         reference_pts=[reference_view],
         n_views=args.num_views-1,
-        horiz_range_deg=np.array([args.min_aximuth, args.max_aximuth]),
-        vert_range_deg=np.array([args.min_elevation, args.max_elevation]),
+        horiz_range_deg=np.array([args.min_azimuth_delta, args.max_azimuth_delta]),
+        vert_range_deg=np.array([args.min_elevation_delta, args.max_elevation_delta]),
         radius_perturb=0.5,
         z_offset=0.1,
         rng=rng)
@@ -560,16 +312,51 @@ def render(args):
             z = radius * np.cos(elev) * np.sin(az)
             view_name = f"view_el{int(np.degrees(elev))}_az{int(np.degrees(az))}"
             camera_positions[view_name] = [x, y, z]
-            
-  # elif args.view_type == "const_RT":
+
+  # all random
+  elif args.view_type == "all_random":
+    print(f"[INFO] All random view sampling without chaining. All views are sampled randomly.")
+    camera_positions = {}
+    delta_degrees = {}
     
+    for i in range(args.num_views):
+      view_name = f"view_{i+1:04d}"
+      camera_positions[view_name] = kb.sample_point_in_half_sphere_shell(
+          inner_radius=args.inner_radius, outer_radius=args.outer_radius, offset=0.1, rng=rng)
+      delta_degrees[view_name] = (-1.0, -1.0)
+      print(f"[INFO] Sampled view {view_name} at {camera_positions[view_name]}")
+
+  # farthest point sampling in azimuth direction from a random reference view
+  elif args.view_type == "azim_fps":
+    print(f"[INFO] Farthest point sampling in azimuth direction from a random reference view.")
+    
+    camera_positions = {}
+    delta_degrees = {}
+    
+    reference_view = kb.sample_point_in_half_sphere_shell(
+          inner_radius=args.inner_radius, outer_radius=args.outer_radius, offset=0.1, rng=rng)
+    
+    new_views, _delta_degrees = sample_view_uniform_azimuth(
+      reference_view=reference_view,
+      n_new_views=args.num_views-1,                   
+      elev_range_deg=(args.min_elevation, args.max_elevation),
+      azim_perturb_deg=args.azim_perturb,               
+      radius_perturb=0.5,
+      cw=True,                                          
+      z_offset=0.1,
+      rng=rng
+    )
+
+    camera_positions["view_0001"] = reference_view
+    delta_degrees["view_0001"] = (0.0, 0.0)
+    
+    for i, new_view in enumerate(new_views):
+      view_name = f"view_{i+2:04d}"
+      camera_positions[view_name] = new_view
+      delta_degrees[view_name] = _delta_degrees[i]  # use the delta angles from the sampled views
             
   else:
     raise ValueError(f"Unknown view type: {args.view_type}")
-
-    #####################################################
-    #####################################################
-    #####################################################
 
   print(f"[INFO] Camera positions: {camera_positions}")
 
@@ -758,15 +545,15 @@ if __name__ == "__main__":
   parser.add_argument("--output_dir", type=str, default="../kubric_output")
 
   # multi rendering flags
-  parser.add_argument("--view_type", choices=["random", "dome"], default="random")
+  parser.add_argument("--view_type", type=str, default="random")
   
   # for random
   parser.add_argument("--num_views", type=int, default=2,
                       help="Number of views to render in the scene")
-  parser.add_argument("--min_aximuth", type=float, default=10)
-  parser.add_argument("--max_aximuth", type=float, default=45)
-  parser.add_argument("--min_elevation", type=float, default=10)
-  parser.add_argument("--max_elevation", type=float, default=45)
+  parser.add_argument("--min_azimuth_delta", type=float, default=10)
+  parser.add_argument("--max_azimuth_delta", type=float, default=45)
+  parser.add_argument("--min_elevation_delta", type=float, default=10)
+  parser.add_argument("--max_elevation_delta", type=float, default=45)
   
   # gpu tile size
   parser.add_argument("--gpu_tile_size", type=int, default=256,
@@ -782,6 +569,13 @@ if __name__ == "__main__":
   parser.add_argument("--outer_radius", type=float, default=8.5,
                       help="Radius of the sphere in which cameras are placed")
   
+  # for azim_fps
+  parser.add_argument("--azim_perturb", type=float, default=10.0,
+                      help="Azimuth perturbation degree for fps sampling")
+  parser.add_argument("--min_elevation", type=float, default=0)
+  parser.add_argument("--max_elevation", type=float, default=90)
+  
+  
   # parser.add_argument("--frame_end", type=int, default=24,
   #                     help="End frame for rendering")
   # parser.add_argument("--frame_rate", type=int, default=12,
@@ -792,6 +586,13 @@ if __name__ == "__main__":
   # parser.set_defaults(save_state=False, frame_end=24, frame_rate=12,
                       # resolution=256)
   FLAGS = parser.parse_args()
+
+  # if FLAGS.camera == "fixed_random":
+    # assert FLAGS.max_camera_movement == 0.0, "Camera movement must be 0.0 for fixed_random camera."
+  if FLAGS.max_camera_movement == 0.0:
+    # assert FLAGS.camera == "fixed_random", "Camera must be fixed_random if max_camera_movement is 0.0"
+    FLAGS.camera = "fixed_random"
+    print(f"[INFO] Set camera to fixed_random since max_camera_movement is 0.0")
 
   start_time = time.time()
   print(f"[INFO] Starting rendering with flags: {FLAGS}")

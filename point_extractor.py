@@ -26,6 +26,10 @@ import argparse
 import matplotlib.colors as mcolors 
 import multiprocessing as mp
 
+def read_rgb_stack(view_dir, rgba_key="rgba"):
+    pngs = sorted([p for p in Path(view_dir).iterdir() if rgba_key in p.name])
+    frames = [imageio.imread(p) for p in pngs]
+    return np.stack(frames, axis=0)  # (F,H,W,4)
 
 # cv2 is faster!
 def read_png_cv2(path: str | Path, rng=None):
@@ -209,7 +213,7 @@ def process_scene(scene_id, args, views):
         out_dir = os.path.join(args.out_dir, scene_id, view)
         os.makedirs(out_dir, exist_ok=True)
 
-        print(f"[INFO] {results['query_points'].shape[0]} points extracted from {scene_id}-{view}")
+        # print(f"[INFO] {results['query_points'].shape[0]} points extracted from {scene_id}-{view}")
         
         save_dict = {
             'coords':           results['target_points'].numpy(),
@@ -229,13 +233,23 @@ def process_scene(scene_id, args, views):
             
         if args.bkgd_flag:
             save_dict.update({
-                'is_bkgd':   results['is_bkgd'].numpy(),
+                'is_bkgd':   results['is_bkgd'].numpy()[:, None],
+            })
+            
+        if args.add_video:
+            rgb_stack = read_rgb_stack(seq_dir)
+            assert len(rgb_stack.shape) == 4
+            
+            print(f"[INFO] Loaded video frames: {rgb_stack.shape}")
+            save_dict.update({
+                'video':     rgb_stack[..., :3]  # (F,H,W,3)
             })
             
         # for k, v in save_dict.items():
         #     print(f"  {k}: {v.shape}, {v.dtype}, min: {v.min()}, max: {v.max()}")
         
-        np.save(os.path.join(out_dir, 'tracks.npy'), save_dict)
+        # np.save(os.path.join(out_dir, 'tracks.npy'), save_dict)
+        np.savez_compressed(os.path.join(out_dir, 'tracks.npz'), **save_dict)
         
     print(f"[INFO] Processed {scene_id} in {time.time() - s:.2f} seconds")
 
@@ -251,6 +265,7 @@ if __name__ == "__main__":
     parser.add_argument("--target_views", type=str, nargs="*", default=["view_0001"], help="List of views to process, e.g. '[view_0001, view_0002]'")
     parser.add_argument("--camera", action='store_true', help="Whether to include camera parameters in the output")
     parser.add_argument("--bkgd_flag", action='store_true', help="Whether to include is_bkgd flag in the output")
+    parser.add_argument("--add_video", action='store_true', help="Whether to include video in the output")
     
     args = parser.parse_args()
     

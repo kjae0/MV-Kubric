@@ -14,37 +14,36 @@ minute=$(date +%M)
 # Rendering Parameters
 n_samples=1000
 num_views=4
-view_type="random"
 
-min_azimuth=10
-max_azimuth=30
+# for azim_fps
+view_type="azim_fps"
+min_elevation=0
+max_elevation=90
+azim_perturb=10.0
 
-min_elevation=10
-max_elevation=30
-
-max_camera_movement=6.0 
+max_camera_movement=12.0 
 n_frames=24
-resolution=512
-gpu_tile_size=512  # Recommend not to exceed the resolution size.
+resolution=256
+gpu_tile_size=256  # Recommend not to exceed the resolution size.
 
 frame_rate=12
 inner_radius=10
 outer_radius=12
 
 # Parallelization Parameters
-n_procs=6
-n_gpus_alloc=2
-n_jobs_per_gpu=3
-starting_gpu=0
+n_procs=30
+n_gpus_alloc=6
+n_jobs_per_gpu=5
+starting_gpu=2
 
 ############################################################
 #                       PATH SETUP                         #
 ############################################################
 
-save_dir="./output/${month}${date}${hour}${minute}_azim${min_azimuth}${max_azimuth}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"    
+save_dir="./output/${month}${date}${hour}${minute}_${num_views}views_${view_type}_azimperturb${azim_perturb}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"    
 echo "[INFO] Export to : $save_dir"
 
-log_dir="./logs/${month}${date}${hour}${minute}_azim${min_azimuth}${max_azimuth}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"
+log_dir="./logs/${month}${date}${hour}${minute}_${num_views}views_${view_type}_azimperturb${azim_perturb}_elev${min_elevation}${max_elevation}_frames${n_frames}_res${resolution}_cammove${max_camera_movement}"
 mkdir -p "$log_dir"    
 
 echo "[INFO] Loggign to : $log_dir"
@@ -63,10 +62,9 @@ for i in $(seq 1 "$n_samples"); do
         --output_dir $save_dir/frames/$(printf "%05d" $i) \
         --num_views $num_views \
         --view_type $view_type \
-        --min_aximuth $min_azimuth \
-        --max_aximuth $max_azimuth \
         --min_elevation $min_elevation \
         --max_elevation $max_elevation \
+        --azim_perturb $azim_perturb \
         --frame_end $n_frames \
         --frame_rate $frame_rate \
         --resolution $resolution \
@@ -98,14 +96,15 @@ python filter_imcomplete_renderings.py \
     --root $save_dir/frames \
     --required $view \
     --threshold 0.05 \
+    --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09081246_8views_all_random_frames24_res256_cammove6.0/frames/00001/view_0001 \
     # --safe_run
 
 echo "Filtering complete."
 
 
 # python filter_imcomplete_renderings.py \
-#     --root /media/ssd3/jaeyeong/MV-Kubric/output/0805_azim1030_elev1030_frames24_res256_cammove4.0/frames \
+#     --root /media/ssd3/jaeyeong/MV-Kubric/output/09061332_4views_azim_fps_azimperturb10.0_elev090_frames24_res256_cammove6.0/frames \
 #     --required view_0001 view_0002 view_0003 view_0004 view_0005 view_0006 view_0007 view_0008\
 #     --threshold 0.05 \
 #     --safe_run \
-#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09011705_azim1030_elev1030_frames24_res512_cammove6.0/frames/00001/view_0001
+#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09081246_8views_all_random_frames24_res256_cammove6.0/frames/00001/view_0001
