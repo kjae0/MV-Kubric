@@ -12,7 +12,7 @@ minute=$(date +%M)
 ############################################################
 
 # Rendering Parameters
-n_samples=2500
+n_samples=1000
 num_views=4
 view_type="random"
 
