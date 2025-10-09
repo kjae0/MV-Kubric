@@ -12,8 +12,8 @@ minute=$(date +%M)
 ############################################################
 
 # Rendering Parameters
-n_samples=1000
-num_views=4
+n_samples=3000
+num_views=8
 view_type="random"
 
 min_azimuth_delta=10
@@ -24,17 +24,17 @@ max_elevation_delta=30
 
 max_camera_movement=0.0 # camera movement constraint
 n_frames=24
-resolution=256
-gpu_tile_size=256  # Recommend not to exceed the resolution size.
+resolution=512
+gpu_tile_size=512  # Recommend not to exceed the resolution size.
 
 frame_rate=12
 inner_radius=10
 outer_radius=12
 
 # Parallelization Parameters
-n_procs=32
+n_procs=24
 n_gpus_alloc=8
-n_jobs_per_gpu=4
+n_jobs_per_gpu=3
 starting_gpu=0
 
 ############################################################
@@ -98,14 +98,16 @@ python filter_imcomplete_renderings.py \
     --root $save_dir/frames \
     --required $view \
     --threshold 0.05 \
+    --reference-path $save_dir/frames/00001/view_0001 \
     # --safe_run
 
 echo "Filtering complete."
 
 
 # python filter_imcomplete_renderings.py \
-#     --root /media/ssd3/jaeyeong/MV-Kubric/output/0805_azim1030_elev1030_frames24_res256_cammove4.0/frames \
+#     --root /media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames \
 #     --required view_0001 view_0002 view_0003 view_0004 view_0005 view_0006 view_0007 view_0008\
 #     --threshold 0.05 \
 #     --safe_run \
-#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09011705_azim1030_elev1030_frames24_res512_cammove6.0/frames/00001/view_0001
+#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames/00001/view_0001
+d

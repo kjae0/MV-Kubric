@@ -99,7 +99,8 @@ python filter_imcomplete_renderings.py \
     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09101833_4views_all_random_frames24_res512_cammove10.0/frames/00001/view_0001
 
 
-# d1="/media/ssd3/jaeyeong/MV-Kubric/output/09061332_4views_azim_fps_azimperturb10.0_elev090_frames24_res256_cammove6.0/frames"; d2="/media/ssd3/jaeyeong/MV-Kubric/output/09061332_4views_azim_fps_azimperturb10.0_elev090_frames24_res256_cammove6.0/stacked_tracks"
+# d1="/media/ssd3/jaeyeong/MV-Kubric/output/09141658_4_chaining_azim1030_elev1030_frames24_res256_cammove0.0/frames"
+# d2="/media/ssd3/jaeyeong/MV-Kubric/output/09141658_4_chaining_azim1030_elev1030_frames24_res256_cammove0.0/frames/stacked_tracks"
 # diff -u \
 #   <(find "$d1" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort) \
 #   <(find "$d2" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)

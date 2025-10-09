@@ -77,10 +77,9 @@ def process_scene(args, scene_dir: str):
     if not os.path.exists(out_root / scene_name):
         os.makedirs(out_root / scene_name)
     
-    out_path = out_root / scene_name / args.filename
+    out_path = out_root / scene_name / "tracks.npy"
 
-    # np.save(out_path, combined, allow_pickle=True)
-    np.savez_compressed(out_path, **combined)
+    np.save(out_path, combined, allow_pickle=True)
     print(f"[INFO] saved: {out_path}")
 
     for k in sorted(combined.keys()):

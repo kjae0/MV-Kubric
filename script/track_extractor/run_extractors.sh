@@ -1,19 +1,18 @@
 ############################################################
 #                       PATH SETUP                         #
 ############################################################
-data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09141658_4_chaining_azim1030_elev1030_frames24_res256_cammove0.0/frames
-out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09141658_4_chaining_azim1030_elev1030_frames24_res256_cammove0.0/tracks
+data_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames
+out_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/tracks
 
 ############################################################
 #                   PARAMETER SETTINGS                     #
 ############################################################
 grid_size=72
 track_to_sample=4096
-n_procs=12
-# ref_views="[view_0001, view_0002, view_0003, view_0004, view_0005, view_0006, view_0007, view_0008]"
+n_procs=96
+
 # Since each views are chained in consecutive manner, sampling with less redundant views is recommended.
-ref_views="view_0001 view_0002 view_0003 view_0004" 
-# ref_views="view_0001 view_0003 view_0005 view_0007"
+ref_views="view_0001 view_0002 view_0003 view_0004 view_0005 view_0006 view_0007 view_0008" 
 
 # sudo chown -R cvlab06:cvlab06 $data_dir
 

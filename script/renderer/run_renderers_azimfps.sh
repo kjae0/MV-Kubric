@@ -103,8 +103,8 @@ echo "Filtering complete."
 
 
 # python filter_imcomplete_renderings.py \
-#     --root /media/ssd3/jaeyeong/MV-Kubric/output/09061332_4views_azim_fps_azimperturb10.0_elev090_frames24_res256_cammove6.0/frames \
+#     --root /media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames \
 #     --required view_0001 view_0002 view_0003 view_0004 view_0005 view_0006 view_0007 view_0008\
 #     --threshold 0.05 \
 #     --safe_run \
-#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09081246_8views_all_random_frames24_res256_cammove6.0/frames/00001/view_0001
+#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames/00001/view_0001
