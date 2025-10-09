@@ -14,7 +14,7 @@ minute=$(date +%M)
 
 # Rendering Parameters
 # 아래 부분을 조정해주세요.
-n_samples=3000              # total number of samples to render
+n_samples=6                 # total number of samples to render
 num_views=1                 # DO NOT CHANGE for one view setting!!
 
 max_camera_movement=0.0     # Speed of camera movement. Set to 0.0 for static camera. default=4. To ensure same effect on different radius, multiply by the factor of radius.
@@ -44,8 +44,8 @@ max_elevation_delta=30
 n_procs=24                # number of parallel processes. About 24~48 is the maximum for 512 resolution.
 
 # NOTE!!! For safe parallelization, n_procs should be equal to n_gpus_alloc * n_jobs_per_gpu
-n_gpus_alloc=8            # number of GPUs allocated. Adjust this according to the available GPU memory.
-n_jobs_per_gpu=3          # number of parallel processes per GPU. Adjust this according to the available GPU memory.
+n_gpus_alloc=6            # number of GPUs allocated. Adjust this according to the available GPU memory.
+n_jobs_per_gpu=2          # number of parallel processes per GPU. Adjust this according to the available GPU memory.
 starting_gpu=0            # starting GPU id for rendering. Change this if you want to use specific GPUs.
 
 # e.g., if you want to use GPU 2, 3, 4 for 24 processes, set n_procs=24, n_gpus_alloc=3, n_jobs_per_gpu=8, starting_gpu=2
