@@ -243,3 +243,85 @@ def sample_view_uniform_azimuth(
         delta_degrees.append((d_az, d_el))
 
     return new_views, delta_degrees
+
+def sample_adjacent_views_from_reference(
+    reference_pt,
+    n_views,
+    horiz_range_deg,     # (min_deg, max_deg)
+    vert_range_deg,      # (min_deg, max_deg)
+    radius_perturb=0.0,
+    z_offset=-np.inf,
+    min_angle_deg=10.0,
+    max_attempts=500,
+    rng=np.random.default_rng(),
+):
+    ref_pt = np.asarray(reference_pt, dtype=float)
+    ref_r  = np.linalg.norm(ref_pt)
+    if ref_r == 0:
+        raise ValueError("reference_pt must be a non-zero vector.")
+
+    v = ref_pt / ref_r  # reference direction (unit)
+
+    # Build local frame around v (same idea as your original code)
+    world_up = np.array([0.0, 0.0, 1.0])
+    if abs(np.dot(v, world_up)) > 0.99:
+        world_up = np.array([1.0, 0.0, 0.0])
+
+    r_axis = np.cross(v, world_up)
+    r_norm = np.linalg.norm(r_axis)
+    if r_norm == 0:
+        raise ValueError("Failed to build a stable axis from reference_pt.")
+    r_axis /= r_norm
+    u_axis = np.cross(r_axis, v)  # orthonormal-ish
+
+    h_min, h_max = np.radians(horiz_range_deg)
+    v_min, v_max = np.radians(vert_range_deg)
+
+    # accepted includes reference so min_angle also keeps samples away from the reference itself
+    accepted = [ref_pt]
+    views = []
+    delta_angles = []
+
+    for _ in range(n_views):
+        found = False
+        last_xyz = None
+        last_dh = last_dv = None
+
+        for _ in range(max_attempts):
+            radius = ref_r + rng.uniform(-radius_perturb, radius_perturb)
+            d_h    = rng.uniform(h_min, h_max)
+            d_v    = rng.uniform(v_min, v_max)
+            
+            # 50% prob sign flip
+            if np.random.random() > 0.5:
+                d_h *= -1
+                
+            if np.random.random() > 0.5:
+                d_v *= -1
+
+            dir1 = _rodrigues(v, u_axis, d_h)
+            dir2 = _rodrigues(dir1, r_axis, d_v)
+            xyz  = dir2 * radius
+
+            last_xyz, last_dh, last_dv = xyz, d_h, d_v
+
+            if xyz[2] < z_offset:
+                continue
+
+            if all(_angular_distance(xyz, p) >= min_angle_deg for p in accepted):
+                accepted.append(xyz)
+                views.append(xyz)
+                delta_angles.append((np.degrees(d_h), np.degrees(d_v)))
+                found = True
+                break
+
+        if not found:
+            print(f"[WARNING] Could not satisfy min_angle={min_angle_deg:.2f}° after {max_attempts} attempts. Using last candidate.")
+            if last_xyz is None:
+                raise RuntimeError("No candidate generated (check max_attempts or constraints).")
+            accepted.append(last_xyz)
+            views.append(last_xyz)
+            delta_angles.append((np.degrees(last_dh), np.degrees(last_dv)))
+
+    return views, delta_angles
+

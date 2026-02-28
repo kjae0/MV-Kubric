@@ -1,5 +1,5 @@
 scene_names=(00001 00010 00100 00200 00300 00400 00500 00600 00700 00800 00900 01000)
-root_dir=/media/ssd3/jaeyeong/MV-Kubric/output/09210732_4_chaining_azim1030_elev1030_frames24_res512_cammove0.0
+root_dir=/media/ssd3/jaeyeong/MV-Kubric/output/02130753_4_nvs_azim1545_elev1545_frames16_res512_cammove6.0/frames
 
 for scene_name in ${scene_names[@]}; do
     python visualize/visualization.py \

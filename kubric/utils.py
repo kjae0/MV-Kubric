@@ -58,10 +58,10 @@ class ArgumentParser(argparse_flags.ArgumentParser):
     self.add_argument("--logging_level", type=str, default="INFO")
     self.add_argument("--seed", type=int, default=None,
                       help="(int) seed for random sampling in the worker (default: None)")
-    self.add_argument("--resolution", type=str, default="512x512",
-                      help="height and width of rendered image/video in pixels"
-                           "Can be given as single number for square images or "
-                           "in the form {height}x{width}. (default: 512x512)")
+    # self.add_argument("--resolution", type=str, default="512x512",
+    #                   help="height and width of rendered image/video in pixels"
+    #                        "Can be given as single number for square images or "
+    #                        "in the form {height}x{width}. (default: 512x512)")
     self.add_argument("--scratch_dir", type=str, default=tempfile.mkdtemp(),
                       help="local directory for storing intermediate files such as "
                            "downloaded assets, raw output of renderer, ... (default: temp dir)")

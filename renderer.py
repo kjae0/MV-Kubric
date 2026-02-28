@@ -28,7 +28,8 @@ from kubric.renderer import Blender
 from view_sampler import sample_views_from_ref, \
   sample_multiple_views_on_sphere, \
     sample_point_from_reference, \
-      sample_view_uniform_azimuth
+      sample_view_uniform_azimuth, \
+        sample_adjacent_views_from_reference
 from pathlib import Path
 from tqdm import tqdm
 
@@ -354,6 +355,34 @@ def render(args):
       view_name = f"view_{i+2:04d}"
       camera_positions[view_name] = new_view
       delta_degrees[view_name] = _delta_degrees[i]  # use the delta angles from the sampled views
+      
+  elif args.view_type == "nvs":
+    print(f"[INFO] View sampling with CHAINING from a REFERENCE view for NVS.")
+    print(f"[INFO] Azimuth delta range: {args.min_azimuth_delta} ~ {args.max_azimuth_delta}")
+    print(f"[INFO] Elevation delta range: {args.min_elevation_delta} ~ {args.max_elevation_delta}")
+    camera_positions = {}
+    delta_degrees = {}
+    
+    reference_view = kb.sample_point_in_half_sphere_shell(
+          inner_radius=args.inner_radius, outer_radius=args.outer_radius, offset=0.1, rng=rng)
+
+    new_views, _delta_degrees = sample_adjacent_views_from_reference(
+        reference_pt=reference_view,
+        n_views=args.num_views - 1,
+        horiz_range_deg=(args.min_azimuth_delta, args.max_azimuth_delta),
+        vert_range_deg=(args.min_elevation_delta, args.max_elevation_delta),
+        radius_perturb=0.5,
+        z_offset=0.1,
+        rng=rng
+    )
+
+    camera_positions["view_0001"] = reference_view
+    delta_degrees["view_0001"] = (0.0, 0.0)
+    
+    for i, new_view in enumerate(new_views):
+      view_name = f"view_{i+2:04d}"
+      camera_positions[view_name] = new_view
+      delta_degrees[view_name] = _delta_degrees[i]  # use the delta angles from the sampled views
             
   else:
     raise ValueError(f"Unknown view type: {args.view_type}")
@@ -580,12 +609,25 @@ if __name__ == "__main__":
   #                     help="End frame for rendering")
   # parser.add_argument("--frame_rate", type=int, default=12,
   #                     help="Frame rate for rendering")
-  # parser.add_argument("--resolution", type=int, default=256,
-  #                     help="Resolution for rendering (width and height will be the same)")
-  
+  parser.add_argument("--resolution", type=str, default="512x512",
+                      help="Resolution for rendering (width and height will be the same)")
+  parser.add_argument("--resolution_x", type=int, default=-1,
+                      help="Resolution for rendering (width and height will be the same)")
+  parser.add_argument("--resolution_y", type=int, default=-1,
+                      help="Resolution for rendering (width and height will be the same)")
   # parser.set_defaults(save_state=False, frame_end=24, frame_rate=12,
                       # resolution=256)
   FLAGS = parser.parse_args()
+  
+  if FLAGS.resolution_x <= 0 or FLAGS.resolution_y <= 0:
+    print(f"[INFO] Using resolution {FLAGS.resolution} for both width and height.")
+    print(f"[INFO] Overriding resolution_x and resolution_y with {FLAGS.resolution}.")
+    height, width = FLAGS.resolution.split("x")
+    FLAGS.resolution_x = int(width)
+    FLAGS.resolution_y = int(height)
+  else:
+    FLAGS.resolution = f"{FLAGS.resolution_x}x{FLAGS.resolution_y}"
+    print(f"[INFO] Using resolution {FLAGS.resolution_x}x{FLAGS.resolution_y} from resolution_x and resolution_y.")
 
   # if FLAGS.camera == "fixed_random":
     # assert FLAGS.max_camera_movement == 0.0, "Camera movement must be 0.0 for fixed_random camera."

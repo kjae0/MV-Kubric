@@ -25,7 +25,7 @@ view_type="all_random"
 
 max_camera_movement=10.0 
 n_frames=24
-resolution=512
+resolution=512x512
 gpu_tile_size=512  # Recommend not to exceed the resolution size.
 
 frame_rate=12

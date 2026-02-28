@@ -23,7 +23,7 @@ azim_perturb=10.0
 
 max_camera_movement=12.0 
 n_frames=24
-resolution=256
+resolution=256x256
 gpu_tile_size=256  # Recommend not to exceed the resolution size.
 
 frame_rate=12
