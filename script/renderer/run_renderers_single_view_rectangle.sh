@@ -14,16 +14,16 @@ minute=$(date +%M)
 
 # Rendering Parameters
 # 아래 부분을 조정해주세요.
-n_samples=6                 # total number of samples to render
+n_samples=200                 # total number of samples to render
 num_views=1                 # DO NOT CHANGE for one view setting!!
 
-max_camera_movement=0.0     # Speed of camera movement. Set to 0.0 for static camera. default=4. To ensure same effect on different radius, multiply by the factor of radius.
-n_frames=2                 # number of frames per video
-resolution_x=480              # rendering resolution.
-resolution_y=832              # rendering resolution.
+max_camera_movement=12.0     # Speed of camera movement. Set to 0.0 for static camera. default=4. To ensure same effect on different radius, multiply by the factor of radius.
+n_frames=81                 # number of frames per video
+resolution_x=832              # rendering resolution.
+resolution_y=480              # rendering resolution.
 gpu_tile_size=512           # Recommend not to exceed the resolution size. Higher gpu_tile_size -> faster rendering speed, but higher VRAM usage.
 
-frame_rate=12               # frame rate of the output video
+frame_rate=24               # frame rate of the output video
 inner_radius=10             # The minimum distance between the camera and the scene center. default=8.0
 outer_radius=12             # The maximum distance between the camera and the scene center. default=8.5
 
@@ -42,12 +42,12 @@ max_elevation_delta=30
 # Parallelization Parameters
 # 아래 부분을 조정해주세요.
 # NOTE!!! The main bottleneck is "memory" (not VRAM). Adjust this parameter according to the rendering resolution.
-n_procs=1                # number of parallel processes. About 24~48 is the maximum for 512 resolution.
+n_procs=24                # number of parallel processes. About 24~48 is the maximum for 512 resolution.
 
 # NOTE!!! For safe parallelization, n_procs should be equal to n_gpus_alloc * n_jobs_per_gpu
-n_gpus_alloc=1            # number of GPUs allocated. Adjust this according to the available GPU memory.
-n_jobs_per_gpu=1          # number of parallel processes per GPU. Adjust this according to the available GPU memory.
-starting_gpu=7            # starting GPU id for rendering. Change this if you want to use specific GPUs.
+n_gpus_alloc=6            # number of GPUs allocated. Adjust this according to the available GPU memory.
+n_jobs_per_gpu=4          # number of parallel processes per GPU. Adjust this according to the available GPU memory.
+starting_gpu=0            # starting GPU id for rendering. Change this if you want to use specific GPUs.
 
 # e.g., if you want to use GPU 2, 3, 4 for 24 processes, set n_procs=24, n_gpus_alloc=3, n_jobs_per_gpu=8, starting_gpu=2
 
@@ -126,9 +126,9 @@ echo "Filtering complete."
 
 
 # python filter_imcomplete_renderings.py \
-#     --root /media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames \
-#     --required view_0001 view_0002 view_0003 view_0004 view_0005 view_0006 view_0007 view_0008\
-#     --threshold 0.05 \
+#     --root /media/ssd3/jaeyeong/MV-Kubric/output/03051215_1_singleview_frames81_res832x480_cammove12.0/frames \
+#     --required view_0001 \
+#     --threshold 0.1 \
+#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/03051215_1_singleview_frames81_res832x480_cammove12.0/frames/00001/view_0001
+
 #     --safe_run \
-#     --reference-path /media/ssd3/jaeyeong/MV-Kubric/output/09300100_8_chaining_azim1030_elev1030_frames24_res512_cammove0.0/frames/00001/view_0001
-d

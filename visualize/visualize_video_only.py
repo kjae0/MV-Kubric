@@ -10,7 +10,7 @@ Assumptions:
 
 Usage:
   python /media/ssd3/jaeyeong/MV-Kubric/visualize/visualize_video_only.py /path/to/root_directory
-  python /media/ssd3/jaeyeong/MV-Kubric/visualize/visualize_video_only.py /media/ssd3/jaeyeong/MV-Kubric/output/02171116_4_nvs_azim1030_elev515_frames32_res512_cammove6.0/frames/00001 --cell 256 --fps 12 --out_dir /media/ssd3/jaeyeong/MV-Kubric/visualizations/grids --out_name video_grid${i}.mp4
+  python /media/ssd3/jaeyeong/MV-Kubric/visualize/visualize_video_only.py /media/ssd3/jaeyeong/MV-Kubric/output/03020534_1_singleview_frames81_res832x480_cammove6.0/frames/00002 --cell 256 --fps 12 --out_dir /media/ssd3/jaeyeong/MV-Kubric/visualizations/single --out_name video_grid${i}.mp4 --cols 1
 
 Controls:
   - Press 'q' or ESC to quit.
